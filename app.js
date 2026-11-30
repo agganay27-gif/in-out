@@ -1367,30 +1367,34 @@ function buildWatermarkLayers(mask) {
 }
 
 async function prepareWatermark() {
-  try {
-    const image = await loadExportImage({ name: 'the watermark artwork', url: WATERMARK_SRC });
-    const mask = buildWatermarkMask(image);
-    return mask ? buildWatermarkLayers(mask) : null;
-  } catch (error) {
-    console.warn('Watermark artwork could not be loaded; exporting without it.', error);
-    return null;
-  }
+  return null;
 }
 
-function drawWatermark(context, width, height, layers) {
-  if (!layers) return;
-  const drawHeight = Math.round(height * 0.055);
-  const drawWidth = Math.round((layers.width / layers.height) * drawHeight);
+function drawWatermark(context, width, height) {
+  const label = 'by anay';
+  const fontSize = Math.max(12, Math.round(height * 0.018));
+  const horizontalScale = 0.82;
   const margin = Math.round(Math.min(width, height) * 0.025);
-  const x = width - drawWidth - margin;
-  const y = height - drawHeight - margin;
 
   context.save();
-  context.imageSmoothingQuality = 'high';
+  context.font = `400 ${fontSize}px "Arial Narrow", "Liberation Sans Narrow", Arial, sans-serif`;
+  context.textAlign = 'left';
+  context.textBaseline = 'alphabetic';
+  const labelWidth = context.measureText(label).width * horizontalScale;
+  const x = width - labelWidth - margin;
+  const y = height - margin;
+  context.translate(x, y);
+  context.scale(horizontalScale, 1);
+  context.lineJoin = 'round';
+  context.lineWidth = Math.max(1.25, fontSize * 0.12);
+  context.shadowColor = 'rgba(0, 0, 0, 0.75)';
+  context.shadowBlur = Math.max(2, fontSize * 0.12);
+  context.shadowOffsetY = 1;
+  context.strokeStyle = 'rgba(0, 0, 0, 0.82)';
+  context.strokeText(label, 0, 0);
   context.globalCompositeOperation = 'difference';
-  context.drawImage(layers.invert, x, y, drawWidth, drawHeight);
-  context.globalCompositeOperation = 'source-over';
-  context.drawImage(layers.relief, x, y, drawWidth, drawHeight);
+  context.fillStyle = '#fff';
+  context.fillText(label, 0, 0);
   context.restore();
 }
 
