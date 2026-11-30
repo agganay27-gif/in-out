@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f9fbfc">
+    <title>in//out — image sequence editor</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+      try {
+        if (localStorage.getItem('in-out-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch {}
+    </script>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./mp4-muxer.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="topbar-brand-group">
+          <a class="brand" href="./" aria-label="in//out home">
+            <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M4.5 8.5h12a7 7 0 0 1 0 14H11" />
+              <path d="M23.5 19.5h-12a7 7 0 0 1 0-14H17" />
+            </svg>
+            <span>in//out</span>
+          </a>
+          <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+            <svg class="theme-icon-moon" viewBox="0 0 20 20" aria-hidden="true"><path d="M16.2 12.2A6.7 6.7 0 0 1 7.8 3.8a6.8 6.8 0 1 0 8.4 8.4Z" /></svg>
+            <svg class="theme-icon-sun" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3.2" /><path d="M10 2v1.6m0 12.8V18m8-8h-1.6M3.6 10H2m13.66-5.66-1.13 1.13M5.47 14.53l-1.13 1.13m11.32 0-1.13-1.13M5.47 5.47 4.34 4.34" /></svg>
+          </button>
+        </div>
+        <div class="topbar-status">
+          <span id="image-count" class="count-label">0 images</span>
+          <span class="local-label">Files stay in this browser</span>
+        </div>
+        <div class="topbar-actions">
+          <button class="button button-secondary" id="export-button" type="button" disabled aria-label="Export sequence as MP4" title="Export sequence as MP4">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0 4-4m-4 4-4-4M4 14v3h12v-3" /></svg>
+            <span>Export MP4</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="panel sequence-panel" aria-labelledby="sequence-title">
+          <div class="panel-heading sequence-heading">
+            <div>
+              <h1 id="sequence-title">Image sequence</h1>
+              <p id="sequence-summary">Add images in the order you want them to appear.</p>
+            </div>
+            <button class="square-button" type="button" data-open-picker aria-label="Add images" title="Add images">
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+            </button>
+          </div>
+
+          <div id="sequence-empty" class="sequence-empty">
+            <p>Your images will play in this order.</p>
+            <button class="text-button" type="button" data-open-picker>Choose images</button>
+            <span>or drop files here</span>
+          </div>
+          <ol id="sequence-list" class="sequence-list" aria-label="Uploaded image order"></ol>
+
+          <div class="sequence-footer">
+            <button class="button button-secondary button-wide" type="button" data-open-picker>
+              <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+              <span>Add more images</span>
+            </button>
+            <p>No fixed image limit. Your browser’s available memory is the practical limit.</p>
+          </div>
+        </aside>
+
+        <section class="panel preview-panel" aria-labelledby="preview-title">
+          <div class="preview-heading">
+            <div>
+              <h2 id="preview-title">Preview</h2>
+              <p id="preview-description">Random zoom points; earlier images stay layered.</p>
+            </div>
+            <div class="scene-readout" aria-live="polite">
+              <span id="scene-count" class="scene-count">0 / 0</span>
+              <span id="scene-state" class="scene-state">Ready</span>
+            </div>
+          </div>
+
+          <div class="ratio-toolbar">
+            <span class="ratio-label">Aspect ratio</span>
+            <div class="ratio-options" role="group" aria-label="Preview aspect ratio">
+              <button class="ratio-option" type="button" data-select-ratio="16:9" aria-pressed="true" aria-label="16 by 9 landscape">
+                <span class="ratio-mark ratio-mark-wide" aria-hidden="true"></span><span>16:9</span>
+              </button>
+              <button class="ratio-option" type="button" data-select-ratio="4:3" aria-pressed="false" aria-label="4 by 3 landscape">
+                <span class="ratio-mark ratio-mark-four-three" aria-hidden="true"></span><span>4:3</span>
+              </button>
+              <button class="ratio-option" type="button" data-select-ratio="1:1" aria-pressed="false" aria-label="1 by 1 square">
+                <span class="ratio-mark ratio-mark-square" aria-hidden="true"></span><span>1:1</span>
+              </button>
+              <button class="ratio-option" type="button" data-select-ratio="4:5" aria-pressed="false" aria-label="4 by 5 portrait">
+                <span class="ratio-mark ratio-mark-portrait-four-five" aria-hidden="true"></span><span>4:5</span>
+              </button>
+              <button class="ratio-option" type="button" data-select-ratio="9:16" aria-pressed="false" aria-label="9 by 16 vertical">
+                <span class="ratio-mark ratio-mark-vertical" aria-hidden="true"></span><span>9:16</span>
+              </button>
+            </div>
+          </div>
+          <p class="ratio-warning">Uploads are cropped to the selected ratio. Changing it permanently crops the current images again; cropped-away pixels cannot be restored.</p>
+
+          <div id="preview-stage" class="preview-stage" data-aspect-ratio="16:9" role="img" aria-label="Animation preview. Add at least two images to begin.">
+            <div class="stage-matte" aria-hidden="true"></div>
+            <img id="stage-backdrop" class="stage-backdrop" alt="" aria-hidden="true">
+            <div id="stage-layers" class="stage-layers" aria-hidden="true"></div>
+            <div id="stage-empty" class="stage-empty">
+              <div class="empty-copy">
+                <span class="empty-title">A sequence becomes a loop</span>
+                <p>Add two or more images to preview the zoom-out between them.</p>
+                <button class="button button-primary" type="button" data-open-picker>
+                  <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" /></svg>
+                  <span>Choose images</span>
+                </button>
+              </div>
+            </div>
+            <div id="drop-overlay" class="drop-overlay" aria-hidden="true">Drop images to add them to the sequence</div>
+          </div>
+
+          <div class="transport">
+            <div class="transport-actions" aria-label="Preview controls">
+              <button class="button button-primary play-button" id="play-button" type="button" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 9 6-9 6z" /></svg>
+                <span>Play loop</span>
+              </button>
+              <button class="button button-secondary" id="pause-button" type="button" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5v10M13 5v10" /></svg>
+                <span>Pause</span>
+              </button>
+              <button class="button button-quiet" id="restart-button" type="button" disabled>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 8a6 6 0 1 1 .4 5.1M4.5 4.5V8h3.5" /></svg>
+                <span>Restart</span>
+              </button>
+            </div>
+
+            <div class="timing-controls">
+              <label class="timing-control" for="hold-range">
+                <span class="timing-label">Hold per image <output id="hold-output" for="hold-range">2.5 s</output></span>
+                <input id="hold-range" type="range" min="0.5" max="10" step="0.5" value="2.5">
+              </label>
+              <label class="timing-control" for="zoom-range">
+                <span class="timing-label">Zoom transition <output id="zoom-output" for="zoom-range">1.8 s</output></span>
+                <input id="zoom-range" type="range" min="0.5" max="6" step="0.1" value="1.8">
+              </label>
+              <label class="timing-control" for="frame-rate-range">
+                <span class="timing-label">Frame rate <output id="frame-rate-output" for="frame-rate-range">24 fps</output></span>
+                <input id="frame-rate-range" type="range" min="1" max="60" step="1" value="24">
+              </label>
+              <label class="timing-control" for="zoom-size-range">
+                <span class="timing-label">Zoomed-out size <output id="zoom-size-output" for="zoom-size-range">28%</output></span>
+                <input id="zoom-size-range" type="range" min="5" max="60" step="1" value="28">
+              </label>
+            </div>
+          </div>
+          <section class="speed-curve-panel" aria-labelledby="speed-curve-title">
+            <div class="speed-curve-copy">
+              <div>
+                <h3 id="speed-curve-title">Speed ramp</h3>
+                <p>Shape the zoom’s acceleration. Changes apply on the next transition.</p>
+              </div>
+              <button class="button button-quiet speed-curve-reset" id="reset-speed-curve" type="button">Reset</button>
+            </div>
+            <div class="speed-curve-visual">
+              <svg id="speed-curve" class="speed-curve" viewBox="0 0 300 140" role="group" aria-label="Editable speed ramp curve">
+                <path class="curve-grid" d="M24 16V118H276" />
+                <path class="curve-reference" d="M24 118L276 16" />
+                <path id="curve-guides" class="curve-guides" d="M24 118L129.84 115 M276 16L170.16 19" />
+                <path id="curve-path" class="curve-path" d="M24 118C129.84 115 170.16 19 276 16" />
+                <circle id="curve-handle-first" class="curve-handle" cx="129.84" cy="115" r="7" tabindex="0" role="button" aria-label="First speed curve point. Use arrow keys to adjust time and speed." />
+                <circle id="curve-handle-second" class="curve-handle" cx="170.16" cy="19" r="7" tabindex="0" role="button" aria-label="Second speed curve point. Use arrow keys to adjust time and speed." />
+                <text class="curve-axis-label" x="24" y="136">Start</text>
+                <text class="curve-axis-label" x="276" y="136" text-anchor="end">Finish</text>
+              </svg>
+              <p class="curve-hint">Drag the points, or focus one and use arrow keys.</p>
+            </div>
+          </section>
+          <p id="feedback" class="feedback" role="status" aria-live="polite">Upload at least two images to make a loop.</p>
+          <p id="motion-note" class="motion-note" hidden>Reduced motion is on. Zoom transitions happen without animation.</p>
+        </section>
+      </main>
+
+      <input id="file-input" class="visually-hidden" type="file" accept=".avif,.bmp,.gif,.heic,.heif,.hif,.ico,.jpe,.jpeg,.jfif,.jpg,.png,.svg,.tif,.tiff,.webp,image/avif,image/bmp,image/gif,image/heic,image/heif,image/hif,image/jpeg,image/png,image/svg+xml,image/tiff,image/webp" multiple tabindex="-1">
+    </div>
+  </body>
+</html>
